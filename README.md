@@ -14,7 +14,8 @@ Jeu de combat de robots en pixel art, pour Android. Crée ton robot (couleurs, c
 - Mode histoire complet : 5 chapitres, 30 missions, en solo ou en coop Bluetooth. Chaque mission est un long niveau à défilement : on avance vers la droite, des zones de combat bloquent le passage jusqu'à ce que les ennemis tombent, et la sortie ou l'arène du boss attend au bout. 3 vies par robot. Chaque chapitre débloque un objet à la forge, et un secret se cache dans la première mission.
 - Option « monstre joueur » : à 3 vrais joueurs ou plus, un joueur tiré au sort contrôle le monstre.
 - Jetpack pour tous les robots (réservoir qui se recharge au sol), avec plusieurs modèles à choisir à la forge.
-- Deux boutons de tir : TIR tire en continu et se dirige en glissant le pouce, CHARGE garde le tir chargé. À la souris : clic gauche et clic droit.
+- Deux boutons de tir qui se dirigent en glissant le pouce : TIR tire en continu, CHARGE enchaîne les tirs chargés tant qu'on le maintient. À la souris : clic gauche et clic droit.
+- Robots détaillés : articulations, rivets, reflets métalliques, visière brillante, ombres au sol.
 - Décors vivants : lampadaires, enseignes, fleurs, sapins, fumerolles, algues, cristaux, petites bêtes et ciel animé.
 - 6 monstres géants (dont le Mimic, le Colosse de ferraille et la Soucoupe pilleuse), bonus et objets spéciaux (bouclier, turbo jet, mines, grappin).
 - Robots ordinateur pour compléter une partie, tableau des scores, mode spectateur.
