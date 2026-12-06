@@ -2885,10 +2885,19 @@ function buildSmith(){const s=new Spr(110,150,190,60);
   s.box(229,76,261,80,"noir");
   s.ell(238,74,6,6,"acier").ell(252,74,6,6,"acier").ell(238,74,4,4,"vitre",NEON).ell(252,74,4,4,"vitre",NEON);
   const d=(x,y,c)=>s.dot(x,y,c);
-  for(let x=235;x<243;x++)d(x,85-((x-235)>>2),"#1c100c");for(let x=248;x<256;x++)d(x,84+((x-248)>>2),"#1c100c");
-  d(237,88,"#ffd8b0");d(238,88,"#ffd8b0");d(239,88,"#1c100c");d(251,88,"#1c100c");d(252,88,"#d8d3de");d(253,88,"#d8d3de");
-  for(let y=88;y<95;y++)d(245,y,y<93?"#c47a52":"#8a4a30");d(244,94,"#8a4a30");d(246,94,"#4a2018");
-  for(let x=240;x<251;x++){d(x,100,"#ffd8b0");d(x,101,x%3?"#d8d3de":"#928d98");}
+  // visage déterminé : sourcils en V, regard plissé, mâchoire serrée
+  const DK="#1c100c",SH="#8a4a30",MD="#c47a52";
+  for(let x=234;x<243;x++){const y=83+((x-234)>>1)-(x>240?1:0);d(x,y,DK);d(x,y+1,DK);}
+  for(let x=248;x<257;x++){const y=83+((256-x)>>1)-(x<250?1:0);d(x,y,DK);d(x,y+1,DK);}
+  d(244,87,SH);d(244,88,SH);d(246,87,SH);d(246,88,SH);
+  for(let x=236;x<243;x++)d(x,89,SH);for(let x=248;x<255;x++)d(x,89,SH);
+  d(237,90,DK);d(238,90,"#d8d3de");d(239,90,"#3a6a7a");d(240,90,DK);d(241,90,DK);
+  d(249,90,DK);d(250,90,DK);d(251,90,"#3a6a7a");d(252,90,"#d8d3de");d(253,90,DK);
+  for(let x=237;x<242;x++)d(x,91,MD);for(let x=249;x<254;x++)d(x,91,MD);
+  for(let y=90;y<96;y++)d(245,y,y<94?MD:SH);d(244,96,SH);d(246,96,DK);d(245,96,SH);
+  d(237,95,SH);d(238,97,SH);d(253,95,SH);d(252,97,SH);
+  for(let x=240;x<251;x++){d(x,100,DK);d(x,101,x%3?"#d8d3de":"#928d98");d(x,102,DK);}
+  d(239,101,DK);d(251,101,DK);d(238,102,DK);d(252,102,DK);
   d(236,71,"#c8fdff");d(250,71,"#c8fdff");
   for(let i=0;i<12;i++)d(234+(i*7)%22,102+(i*3)%8,"#5a3a24");
   for(let y=130;y<200;y+=7){d(214,y,"#2e160c");d(215,y+1,"#2e160c");d(277,y+3,"#2e160c");}
@@ -3174,6 +3183,7 @@ if(!window.__skipTitle&&!new URLSearchParams(location.search).has("menu")){const
 })();
 </script>
 <!-- ===== fin MODE ENCLUME ===== -->
+
 
 
 
