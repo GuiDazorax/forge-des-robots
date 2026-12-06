@@ -193,6 +193,7 @@ kbd{font-family:var(--body);font-weight:700;font-size:12px;background:var(--bg);
       <button class="mbtn h" data-go="histoire"><b>HISTOIRE</b><span>Les aliens ont fait de la Terre leurs toilettes. Fonce vers la droite, nettoie les zones et sauve la planète, seul ou en coop.</span></button>
       <button class="mbtn c" data-go="coop"><b>ARÈNE</b><span>Tous les combats : contre l'ordinateur, à plusieurs en Bluetooth ou en ligne, en équipes, en vagues de monstres.</span></button>
       <button class="mbtn" data-go="forge"><b>FORGE</b><span>Construis ton robot : couleurs, casque, canon, stats et objets à débloquer.</span></button>
+      <button class="mbtn e" id="mEnclume"><b>ENCLUME</b><span>Tape sur l'enclume pour forger des composants. Embauche des ouvriers, équipe la cuisine de Gérard, fais tourner le bunker.</span></button>
     </div>
     <div class="row" id="navRow"><button class="btn ghost" id="backMenu">← Menu</button><span class="label" id="navTitle"></span></div>
     <div class="grid" id="forgeGrid">
@@ -1114,6 +1115,7 @@ function boomFx(x,y,r){for(let i=0;i<22;i++){const an=Math.random()*Math.PI*2,sp
 const killerName=by=>by&&by.isMon?MONS[by.k].nom:(by&&by.a?by.a.nom:"Un robot");
 
 function startMatch(){
+  if(window.FDRFORGE&&!FDRFORGE.deploy())return;
   const a1=byId($("p1").value),a2=byId($("p2").value);const solo=$("mode").value==="ia";
   const rule=$("regle").value==="vagues"?"vagues":"ffa";makeGame({online:false,solo,diff:+$("diff").value,a:[a1,a2],wins:[0,0],round:0,decor:$("decor").value,rule,teams:rule==="vagues"});
   $("matchTitle").textContent=`${a1.nom} contre ${a2.nom}`;
@@ -1919,7 +1921,7 @@ function wrapTxt(t,n){const w=t.split(" "),out=[];let l="";for(const x of w){if(
 function drawFoeTags(){for(const F of G.f){if(!F.foe||F.deadT>60)continue;if(!F.dead)txt(FOES[F.foe].nom.toUpperCase(),Math.round(F.x),Math.round(F.y)-34,4,"#ff8a7a");
   if(F.say&&G.t<F.say.t){const tw=Math.min(150,F.say.txt.length*4+8),x=Math.round(F.x)-tw/2,y=Math.round(F.y)-52;g.fillStyle="#F3E3C3";g.fillRect(x,y,tw,11);g.fillRect(Math.round(F.x)-1,y+11,3,3);
     g.font="9px 'Jersey 10',monospace";g.textAlign="center";g.textBaseline="top";g.fillStyle="#17110E";g.fillText(F.say.txt,Math.round(F.x),y+1,tw-4);}}}
-function startStory(id){const lv=findLv(id);if(!lv||!lvOpen(id))return;
+function startStory(id){const lv=findLv(id);if(!lv||!lvOpen(id))return;if(window.FDRFORGE&&!FDRFORGE.deploy())return;
   if(id==="1-1"&&!SAVE.prologue){SAVE.prologue=true;saveStory();showScene("prologue",()=>startStory(id));return;}
   const a1=byId($("p1").value);makeGame({online:false,solo:true,diff:Math.min(+$("diff").value,lv.ch>1?2:1),a:[a1,a1],wins:[0,0],round:1,rule:"histoire",teams:true,storyLv:lv});
   setupRound((Math.random()*4294967296)>>>0,lv.th);const F=mkFighter(a1,0);F.ctrl=0;F.team=0;F.peer="L";place(F,1,2);G.f=[F];G.cam={x:F.x,y:F.y,z:1.5};storyInit(lv);
@@ -2483,9 +2485,480 @@ function goScr(k){document.body.dataset.scr=k;const histOpt=$("mode").querySelec
   else if(k==="coop"){$("launchTitle").textContent="Lancer un combat";if($("mode").value==="histoire"){$("mode").value=TOUCHDEV?"online":"ia";$("mode").onchange();}if($("regle").value==="histoire"){$("regle").value="ffa";$("regle").onchange();}}
   {const o=$("regle").querySelector('option[value="histoire"]');if(o)o.hidden=k==="coop";}
   try{localStorage.setItem("fdr-ecran",k);}catch(e){}scrollTo({top:0,behavior:"smooth"});}
-for(const b of document.querySelectorAll("#menu .mbtn"))b.onclick=()=>goScr(b.dataset.go);
+for(const b of document.querySelectorAll("#menu .mbtn[data-go]"))b.onclick=()=>goScr(b.dataset.go);
+// Pont vers le mode Enclume (bloc séparé en fin de fichier)
+window.FDR_BRIDGE={addCoins:n=>{COINS+=n;saveShop();renderAll();},story:()=>SAVE};
 $("backMenu").onclick=()=>goScr("menu");$("hSolo").onclick=()=>setHist(false);$("hCoop").onclick=()=>setHist(true);
 document.body.dataset.scr=window.__skipTitle?"all":"menu";
 renderAll();requestAnimationFrame(previewLoop);
 })();
 </script>
+<!-- ===== MODE ENCLUME (incrémental) : bloc isolé. Entrée de menu #mEnclume, pont FDR_BRIDGE, garde FDRFORGE.deploy() ===== -->
+<style id="fx-style">
+@media (min-width:900px){.menu{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:641px) and (max-width:899px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mbtn.e b{color:#ff8a3d}
+html.fx-open,html.fx-open body{overflow:hidden}
+#fx{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;font-family:var(--body);color:var(--fg);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#fx .fx-body{flex:1;min-height:0;display:flex;flex-direction:column}
+#fx .fx-top{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0f0b09;border-bottom:2px solid var(--line)}
+#fx .fx-top .btn{padding:6px 12px;font-size:16px}
+#fx .fx-count{flex:1;min-width:0;text-align:right;line-height:1}
+#fx .fx-count b{display:block;font:400 clamp(26px,7vw,38px) var(--display);background:var(--metal-liquide);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fx .fx-count span{font-size:13px;color:var(--muted)}
+#fx .fx-count span.fr{color:#ffd04a;font-weight:700}
+#fx *{user-select:none;-webkit-user-select:none}
+#fx .fx-stage{position:relative;background:#120d0a;touch-action:manipulation;cursor:pointer;flex:none}
+#fx .fx-stage canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated}
+#fx .fx-hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:400 20px var(--display);color:var(--fg);text-shadow:2px 2px 0 #000;pointer-events:none;animation:fxblink 1.2s steps(2,start) infinite}
+@keyframes fxblink{50%{opacity:0}}
+#fx .fx-floats{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fx .fx-f{position:absolute;font:400 24px var(--display);color:#FFF3B0;text-shadow:2px 2px 0 #000;white-space:nowrap;transform:translate(-50%,-50%);animation:fxup .9s ease-out forwards}
+#fx .fx-f.crit{font-size:34px;color:#FFB52E}
+#fx .fx-f.gold{font-size:28px;color:#7CF07A}
+@keyframes fxup{to{transform:translate(-50%,-180%);opacity:0}}
+#fx .fx-panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-top:2px solid var(--line)}
+#fx .fx-tabs{display:flex;gap:4px;padding:6px 6px 0;background:#0f0b09}
+#fx .fx-tab{flex:1;background:var(--panel2);border:2px solid var(--line);border-bottom:none;color:var(--muted);font:400 19px var(--display);padding:6px 2px 4px;cursor:pointer;position:relative}
+#fx .fx-tab[aria-selected="true"]{background:var(--panel);color:var(--accent)}
+#fx .fx-tab i{position:absolute;top:3px;right:4px;width:8px;height:8px;background:var(--fusion);display:none}
+#fx .fx-tab.new i{display:block}
+#fx .fx-list{flex:1;min-height:0;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+#fx .fx-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#fx .fx-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;background:var(--bg);border:2px solid var(--line);color:var(--fg);padding:8px 10px;cursor:pointer;font-family:var(--body)}
+#fx .fx-it b{font-size:15px}
+#fx .fx-it .d{grid-column:1;font-size:12.5px;color:var(--muted);line-height:1.35}
+#fx .fx-it .p{grid-column:1;font-size:13px;color:#ffd04a;font-weight:700}
+#fx .fx-it .n{grid-column:2;grid-row:1/span 3;font:400 34px var(--display);color:var(--acier);min-width:1.5ch;text-align:right}
+#fx .fx-it.no{opacity:.55}
+#fx .fx-it.no .p{color:var(--danger)}
+#fx .fx-it.ok{border-color:#5a3a22}
+#fx .fx-it.ok:active{background:#40220f}
+#fx .fx-it.done{opacity:.8;border-style:dashed}
+#fx .fx-it.done .p{color:#7CF07A}
+#fx .fx-it.mys b{color:var(--muted)}
+#fx .fx-h{font:400 20px var(--display);color:var(--accent);letter-spacing:.05em;margin:6px 2px 0}
+#fx .fx-note{font-size:12.5px;color:var(--muted);margin:0 2px}
+#fx .chip{font-size:13px;padding:5px 10px}
+#fx .fx-modal{position:absolute;inset:0;z-index:5;background:#17110Ee6;display:flex;align-items:center;justify-content:center;padding:18px}
+#fx .fx-modal>div{background:var(--panel);border:3px solid var(--fusion);max-width:420px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px}
+#fx .fx-modal h3{margin:0;font:400 26px var(--display);color:var(--accent)}
+#fx .fx-modal p{margin:0;white-space:pre-line}
+#fxGate{position:fixed;inset:0;z-index:95;background:#17110Ee6;display:flex;align-items:center;justify-content:center;padding:18px}
+#fxGate>div{background:var(--panel);border:3px solid var(--fusion);max-width:420px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px}
+#fxGate h3{margin:0;font:400 26px var(--display);color:var(--accent)}
+#fxGate p{margin:0}
+@media (orientation:landscape) and (min-width:560px){
+  #fx .fx-body{flex-direction:row}
+  #fx .fx-left{flex:1.25;min-width:0;display:flex;flex-direction:column;background:#120d0a}
+  #fx .fx-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  #fx .fx-stage canvas{aspect-ratio:auto}
+  #fx .fx-panel{flex:1;border-top:none;border-left:2px solid var(--line)}
+}
+</style>
+<section id="fx" hidden aria-label="Mode Enclume">
+  <div class="fx-top">
+    <button class="btn ghost" id="fxBack">← Menu</button>
+    <div class="fx-count"><b id="fxC">0</b><span id="fxS">0 par seconde</span></div>
+  </div>
+  <div class="fx-body">
+    <div class="fx-left">
+      <div class="fx-stage" id="fxStage"><canvas id="fxCv" width="192" height="128"></canvas><div class="fx-floats" id="fxFl"></div><div class="fx-hint" id="fxHint">TAPE SUR L'ENCLUME !</div></div>
+    </div>
+    <div class="fx-panel">
+      <div class="fx-tabs" role="tablist">
+        <button class="fx-tab" data-t="gens" role="tab">Ouvriers<i></i></button>
+        <button class="fx-tab" data-t="upg" role="tab">Outils<i></i></button>
+        <button class="fx-tab" data-t="bunker" role="tab">Bunker<i></i></button>
+        <button class="fx-tab" data-t="opt" role="tab">Options<i></i></button>
+      </div>
+      <div class="fx-list" id="fxList"></div>
+    </div>
+  </div>
+  <div class="fx-modal" id="fxModal" hidden><div><h3 id="fxMT"></h3><p id="fxMP"></p><div class="row" id="fxMB"></div></div></div>
+</section>
+<script>
+// Mode Enclume : jeu incrémental. Tout est ici ; le reste du jeu ne connaît que FDRFORGE (garde de déploiement) et fournit FDR_BRIDGE (pièces, histoire).
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY="fdr-enclume";
+// ---------- Données ----------
+const GENS=[
+ {id:"apprenti",nom:"Apprenti",d:"Un gamin du bunker qui tape sur une petite enclume. Il chante faux.",c:15,p:.1,up:["Tablier en cuir","Casse-croûte aux haricots","Diplôme d'apprenti","Apprentis syndiqués"]},
+ {id:"soufflet",nom:"Soufflet automatique",d:"Il attise le feu tout seul. Le métal chauffe plus vite.",c:100,p:1,up:["Soufflet double","Charbon de qualité","Tuyère en cuivre","Soufflet à réaction"]},
+ {id:"robot",nom:"Robot-marteau",d:"Un petit robot qui ne sait faire qu'une chose. Il la fait bien.",c:1100,p:8,up:["Burettes d'huile","Bras renforcés","Mise à jour 2.0","Robots qui sifflent en travaillant"]},
+ {id:"four",nom:"Four à fusion",d:"Il fond la ferraille que les robots ramènent de dehors.",c:12000,p:47,up:["Briques réfractaires","Creuset XXL","Thermostat de Gérard","Four à 3000 degrés"]},
+ {id:"pilon",nom:"Marteau-pilon",d:"BOUM. BOUM. BOUM. Le bunker C se plaint du bruit.",c:130000,p:260,up:["Ressorts géants","Tête en tungstène","Bouchons d'oreilles","Pilon synchronisé"]},
+ {id:"chaine",nom:"Chaîne de montage",d:"Les composants défilent tout seuls sur le tapis.",c:1.4e6,p:1400,up:["Tapis graissé","Deuxième vitesse","Contrôle qualité","Chaîne infinie"]},
+ {id:"usine",nom:"Usine du bunker B",d:"Gérard prête son usine. En échange, il veut des yaourts.",c:2e7,p:7800,up:["Yaourts pour Gérard","Équipe de nuit","Fusion des bunkers","Usine sans pause café"]},
+ {id:"reacteur",nom:"Réacteur Glorbz",d:"Technologie alien recyclée. Ne demande pas d'où vient l'énergie.",c:3.3e8,p:44000,up:["Manuel Glorbz traduit","Refroidi aux haricots","Surcharge contrôlée","Cœur d'étoile"]},
+ {id:"chasse",nom:"Chasse d'eau quantique",d:"Des toilettes aliens détournées. La ferraille arrive par le tuyau. Ne regarde pas dedans.",c:5.1e9,p:260000,up:["Siphon renforcé","Double chasse","Tuyau interstellaire","FLUUUSH ultime"]},
+];
+const TIERS=[[1,10],[5,50],[25,500],[50,50000]];
+const UPG=[];
+GENS.forEach((g,i)=>TIERS.forEach(([n,m],t)=>UPG.push({id:`g${i}t${t}`,nom:g.up[t],d:`${g.nom} : production ×2.`,c:g.c*m,ok:()=>(S.g[g.id]||0)>=n,fx:{gen:g.id}})));
+UPG.push(
+ {id:"c1",nom:"Marteau en acier",d:"Chaque frappe forge 2 fois plus.",c:100,ok:()=>S.clicks>=15,fx:{click:2}},
+ {id:"c2",nom:"Gants ignifugés",d:"Chaque frappe forge 2 fois plus.",c:600,ok:()=>S.clicks>=60,fx:{click:2}},
+ {id:"k1",nom:"Œil de forgeron",d:"Les étincelles dorées (×10) arrivent plus souvent : 3 % → 7 %.",c:2500,ok:()=>S.clicks>=150,fx:{crit:.04}},
+ {id:"c3",nom:"Enclume trempée",d:"Chaque frappe forge 2 fois plus.",c:12000,ok:()=>S.clicks>=300,fx:{click:2}},
+ {id:"c4",nom:"Frappe de maître",d:"Chaque frappe forge aussi 1 % de ta production par seconde.",c:120000,ok:()=>S.clicks>=500,fx:{pct:.01}},
+ {id:"k2",nom:"Étincelles en chaîne",d:"Une étincelle dorée vaut ×25 au lieu de ×10.",c:500000,ok:()=>S.clicks>=800,fx:{critx:25}},
+ {id:"c5",nom:"Marteau du Pr. Bidule",d:"Chaque frappe forge 2 % de plus de ta production par seconde.",c:2e7,ok:()=>S.clicks>=1500,fx:{pct:.02}},
+ {id:"c6",nom:"Bras d'acier",d:"Chaque frappe forge 3 % de plus de ta production par seconde.",c:5e9,ok:()=>S.clicks>=3000,fx:{pct:.03}},
+);
+const UPGI=Object.fromEntries(UPG.map(u=>[u.id,u]));
+// Aménagements du bunker, achetés niveau par niveau
+const AMEN=[
+ {id:"cuisine",nom:"Cuisine de Gérard",lv:[
+   [500,"Grille-pain de Gérard","Des tartines pour les ouvriers. Production +5 %.",.05],
+   [6000,"Plaque à haricots","Toujours des haricots. Production +10 %.",.10],
+   [80000,"Frigo qui parle","Il rappelle à tout le monde de manger équilibré. Production +15 %.",.15],
+   [1.2e6,"Four à gâteaux","Gâteau aux haricots, la spécialité de la maison. Production +20 %.",.20],
+   [2.5e7,"Banquet des trois bunkers","Tout le monde mange ensemble. Production +30 %.",.30]]},
+ {id:"bidule",nom:"Établi du Pr. Bidule",lv:[
+   [2500,"Bras mécanique de Bidule","Un bras frappe l'enclume tout seul toutes les 2 secondes.",2],
+   [60000,"Bras de Bidule v2","Une frappe automatique par seconde.",1],
+   [3e6,"Bras de Bidule v3","Deux frappes automatiques par seconde.",.5]]},
+ {id:"radio",nom:"Radio de Josiane",lv:[
+   [1500,"Radio de Josiane","Des colis parachutés tombent de temps en temps. Touche-les vite !",1],
+   [40000,"Antenne longue portée","Les colis tombent deux fois plus souvent.",2]]},
+ {id:"baron",nom:"Trône du Rat-Baron",lv:[
+   [1e6,"Trône du Rat-Baron","Il exige qu'on le vouvoie. Étrangement, ça motive : frappes +50 %.",.5]]},
+];
+// Archives : morceaux d'histoire à débloquer. req = mission d'histoire à avoir terminée.
+const ARCH=[
+ {id:"a1",nom:"Journal de l'enclume, jour 1",c:1000,t:"Personne ne voulait taper sur l'enclume. Alors je m'y suis mis.\nLe Pr. Bidule dit : sans composants, pas de robots. Sans robots, pas de haricots. Sans haricots... on n'en parle pas."},
+ {id:"a2",nom:"Note de Josiane",c:20000,t:"Rappel à tous : la radio sert aux missions, pas à chanter.\nPS : celui qui a mis du yaourt dans l'antenne se dénoncera avant ce soir."},
+ {id:"a3",nom:"Rapport sur la Tisseuse",c:250000,req:"1-6",rq:"termine le chapitre 1",t:"La Tisseuse tricotait un pull de 40 mètres. On l'a récupéré.\nIl sert maintenant de tapis dans le dortoir. Il gratte."},
+ {id:"a4",nom:"Pourquoi le Rat-Baron porte un monocle",c:1.5e6,req:"2-6",rq:"termine le chapitre 2",t:"Il n'en a pas besoin. Il voit très bien.\nIl dit que ça fait « baron ». Personne n'ose le contredire."},
+ {id:"a5",nom:"La recette de Gérard",c:2e7,req:"3-6",rq:"termine le chapitre 3",t:"Gâteau de la paix :\n3 œufs, 2 boîtes de haricots, 1 Colosse en morceaux (facultatif).\nCuire sur le volcan. Servir avec des excuses."},
+ {id:"a6",nom:"Sismographe du volcan",c:4e8,req:"4-6",rq:"termine le chapitre 4",t:"Bidule a mesuré le ronronnement du volcan depuis qu'on l'a calmé.\nRésultat : 12 sur l'échelle de Richter-Minou."},
+ {id:"a7",nom:"Lettre des Glorbz",c:8e9,req:"5-6",rq:"termine le chapitre 5",t:"Chers humains,\nmerci pour les haricots. Nous allons beaucoup mieux.\nDésolés pour la planète.\nBisous cosmiques."},
+];
+// ---------- Sauvegarde ----------
+const DEF=()=>({c:0,tot:0,clicks:0,g:{},u:[],a:{},ar:[],ex:0,t:Date.now(),opt:{son:true,lock:0},gold:0,start:Date.now()});
+let S=DEF();
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v&&typeof v.c==="number")S=Object.assign(DEF(),v);S.opt=Object.assign(DEF().opt,S.opt||{});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const has=id=>S.u.includes(id);
+const lvl=id=>S.a[id]||0;
+// ---------- Calculs ----------
+const genMul=id=>{let m=1;UPG.forEach(u=>{if(u.fx.gen===id&&has(u.id))m*=2;});return m;};
+const kitchen=()=>{let k=0;for(let i=0;i<lvl("cuisine");i++)k+=AMEN[0].lv[i][3];return k;};
+let frenzy=0;// fin de la frénésie (ms)
+const cps=()=>{let s=0;GENS.forEach(g=>{s+=(S.g[g.id]||0)*g.p*genMul(g.id);});s*=1+kitchen();if(Date.now()<frenzy)s*=7;return s;};
+const baseCps=()=>{let s=0;GENS.forEach(g=>{s+=(S.g[g.id]||0)*g.p*genMul(g.id);});return s*(1+kitchen());};
+const clickVal=()=>{let v=1;UPG.forEach(u=>{if(has(u.id)&&u.fx.click)v*=u.fx.click;});if(lvl("baron"))v*=1.5;let p=0;UPG.forEach(u=>{if(has(u.id)&&u.fx.pct)p+=u.fx.pct;});return v+cps()*p;};
+const critP=()=>.03+(has("k1")?.04:0);
+const critX=()=>has("k2")?25:10;
+const genCost=(g,k=1)=>{const n=S.g[g.id]||0;return Math.ceil(g.c*Math.pow(1.15,n)*(Math.pow(1.15,k)-1)/.15);};
+const exCost=()=>Math.ceil(2000*Math.pow(1.35,S.ex));
+const storyDone=id=>{try{const sv=window.FDR_BRIDGE?FDR_BRIDGE.story():JSON.parse(localStorage.getItem("fdr-histoire")||"{}");return!!(sv&&sv.done&&sv.done.includes(id));}catch(e){return false;}};
+// ---------- Format ----------
+const BIG=[[1e18,"trillion","Tn"],[1e15,"billiard","Bd"],[1e12,"billion","Bn"],[1e9,"milliard","Md"],[1e6,"million","M"]];
+function fmt(n,short){n=Math.max(0,n);
+  for(const [u,l,s] of BIG)if(n>=u){const v=n/u;const t=v.toFixed(v<10?2:v<100?1:0).replace(".",",");return short?`${t} ${s}`:`${t} ${l}${v>=2?"s":""}`;}
+  if(n<10&&n%1>.05)return n.toFixed(1).replace(".",",");
+  return Math.floor(n).toLocaleString("fr-FR");}
+const plural=(n,w)=>`${w}${Math.floor(n)>=2?"s":""}`;
+// ---------- Son et vibration ----------
+let AC=null;
+function snd(kind){if(!S.opt.son)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+  const t=AC.currentTime,o=AC.createGain();o.connect(AC.destination);
+  const tone=(f,type,v,dur,at=0)=>{const s=AC.createOscillator(),g=AC.createGain();s.type=type;s.frequency.setValueAtTime(f,t+at);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);s.connect(g);g.connect(o);s.start(t+at);s.stop(t+at+dur+.02);};
+  if(kind==="clang"){const f=900+Math.random()*120;tone(f,"triangle",.18,.22);tone(f*2.76,"square",.035,.12);tone(f*4.1,"sine",.05,.3);
+    const b=AC.createBuffer(1,AC.sampleRate*.03,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const n=AC.createBufferSource(),g=AC.createGain();g.gain.value=.12;n.buffer=b;n.connect(g);g.connect(o);n.start(t);}
+  else if(kind==="crit"){tone(1320,"triangle",.16,.3);tone(1760,"triangle",.12,.35,.06);tone(2640,"sine",.08,.5,.1);}
+  else if(kind==="buy"){tone(523,"square",.06,.08);tone(784,"square",.06,.12,.07);}
+  else if(kind==="gold"){[784,988,1175,1568].forEach((f,i)=>tone(f,"square",.05,.15,i*.07));}
+  else if(kind==="auto"){tone(700,"triangle",.07,.12);}
+  else if(kind==="no"){tone(150,"square",.05,.12);}
+}catch(e){}}
+function buzz(ms){try{if(localStorage.getItem("fdr-vib")==="0")return;if(window.AndroidBT&&AndroidBT.vibrate)AndroidBT.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+
+// ---------- Dessin pixel art ----------
+const W=192,H=128,GY=112;
+const cv=$("fxCv"),X=cv.getContext("2d");X.imageSmoothingEnabled=false;
+const P=(x,y,w,h,c)=>{X.fillStyle=c;X.fillRect(x|0,y|0,w,h);};
+let rnd=1;const sr=s=>{rnd=s;};const rr=()=>{rnd=(rnd*16807)%2147483647;return(rnd-1)/2147483646;};
+let BG=null;
+function buildBG(){BG=document.createElement("canvas");BG.width=W;BG.height=H;const b=BG.getContext("2d");const p=(x,y,w,h,c)=>{b.fillStyle=c;b.fillRect(x,y,w,h);};
+  // mur de briques du bunker
+  p(0,0,W,GY,"#1e1612");sr(7);
+  for(let y=0;y<GY;y+=6){const off=(y/6)%2?6:0;for(let x=-12;x<W;x+=12){const v=rr();const c=v<.3?"#2e221c":v<.7?"#33261f":"#3a2b23";p(x+off+1,y+1,10,4,c);p(x+off+1,y+1,10,1,"#433128");if(rr()<.08)p(x+off+3+((rr()*5)|0),y+2,2,1,"#241a15");}}
+  // ombre en haut (plafond) et lueur de la forge
+  for(let y=0;y<10;y++){b.fillStyle=`rgba(0,0,0,${.5-y*.05})`;b.fillRect(0,y,W,1);}
+  const gr=b.createRadialGradient(24,96,4,24,96,90);gr.addColorStop(0,"rgba(255,106,26,.28)");gr.addColorStop(1,"rgba(255,106,26,0)");b.fillStyle=gr;b.fillRect(0,0,W,GY);
+  // tuyaux au plafond
+  p(0,2,W,3,"#4a4f56");p(0,2,W,1,"#6b737c");for(let x=8;x<W;x+=28){p(x,1,3,5,"#59606a");p(x,1,3,1,"#8b939c");}
+  // sol en dalles
+  p(0,GY,W,H-GY,"#2b2421");for(let x=0;x<W;x+=16){p(x,GY,15,1,"#4a3d36");p(x+15,GY,1,H-GY,"#1e1814");}
+  for(let y=GY+6;y<H;y+=6)p(0,y,W,1,"#221c19");
+  // forge : hotte, cheminée, corps en pierre, bouche
+  p(14,0,14,16,"#3a3e44");p(14,0,2,16,"#59606a");
+  for(let i=0;i<24;i++){const w=22+i;p(21-w/2,16+i,w,1,i%6===0?"#59606a":"#43474e");}p(9,39,36,2,"#2a2d31");
+  for(let y=41;y<GY;y+=5)for(let x=2;x<42;x+=8){const o=((y-41)/5)%2?4:0;p(x+o,y,7,4,rr()<.5?"#6a5a50":"#5d4e45");p(x+o,y,7,1,"#7d6b5f");}
+  p(2,41,40,1,"#8b7a6c");
+  p(10,74,24,30,"#120806");p(12,72,20,2,"#120806");p(14,70,16,2,"#120806");
+}
+// animation de la frappe
+let sw=1,swDown=0,impact=0;// sw : 1 = marteau levé, 0 = frappe
+const parts=[],flyers=[];
+let autoArm=1,autoT=0,goldBox=null,nextGold=0,shake=0,flash=0;
+function line(x0,y0,a,len,th,col){const ca=Math.cos(a),sa=Math.sin(a);for(let i=0;i<=len;i+=.5)P(Math.round(x0+ca*i-th/2),Math.round(y0+sa*i-th/2),th,th,col);return[x0+ca*len,y0+sa*len];}
+function hammerHead(x,y,a,col,hi,lo){const ca=Math.cos(a),sa=Math.sin(a),px=-sa,py=ca;
+  for(let v=-2;v<=1.5;v+=.5)for(let u=-3.5;u<=3.5;u+=.5){const c=v>1?hi:v<-1.5?lo:col;P(Math.round(x+ca*v+px*u),Math.round(y+sa*v+py*u),1,1,c);}}
+function drawSmith(tm){
+  const bob=Math.round(Math.sin(tm/420)*.6);const bx=56;
+  const e=sw*sw*(3-2*sw);const a=.62+(-2.15-.62)*e;// angle du bras avant
+  // bras arrière avec pinces
+  line(bx+5,86+bob,.45,10,3,"#b0744e");const [tx,ty]=line(bx+14,90+bob,.2,9,1,"#3f444b");P(tx-1,ty,4,1,"#3f444b");
+  // jambes et bottes
+  P(bx+3,99,4,9,"#3d4048");P(bx+9,99,4,9,"#34363d");P(bx+3,99,1,9,"#4d515b");
+  P(bx+2,107,6,4,"#3a2416");P(bx+8,107,7,4,"#3a2416");P(bx+2,107,6,1,"#5a3a22");P(bx+8,107,7,1,"#5a3a22");
+  // torse : chemise + tablier de cuir
+  P(bx+1,85+bob,13,14,"#b9b2a0");P(bx+1,85+bob,2,14,"#8f8a7c");
+  P(bx+3,87+bob,11,17,"#7a4a2a");P(bx+4,87+bob,1,17,"#9a6238");P(bx+5,84+bob,7,3,"#7a4a2a");P(bx+3,95+bob,11,1,"#3a1f10");P(bx+11,88+bob,1,15,"#5e3820");
+  P(bx+5,84+bob,1,3,"#4e2e1a");P(bx+11,84+bob,1,3,"#4e2e1a");
+  // tête
+  const hy=74+bob;P(bx+4,hy+1,9,9,"#d89a6a");P(bx+4,hy+1,2,9,"#b0744e");
+  P(bx+4,hy,9,3,"#3a2414");P(bx+3,hy+1,2,5,"#3a2414");// cheveux
+  P(bx+4,hy+3,9,1,"#c8301e");// bandeau
+  P(bx+8,hy+2,4,2,"#8b939c");P(bx+10,hy+2,1,1,"#ffb52e");// lunettes relevées
+  P(bx+11,hy+5,1,1,"#1a1210");P(bx+13,hy+6,1,1,"#d89a6a");P(bx+6,hy+5,1,2,"#9c6444");// œil, nez, oreille
+  P(bx+8,hy+7,5,4,"#3a2414");P(bx+9,hy+7,3,1,"#5a3a22");P(bx+9,hy+10,3,1,"#2a180c");// barbe
+  // bras avant + marteau
+  const sx=bx+10,sy=87+bob;
+  const [ex,ey]=line(sx,sy,a,4,3,"#b9b2a0");const [hx,hy2]=line(ex,ey,a,5,3,"#d89a6a");
+  P(Math.round(hx)-1,Math.round(hy2)-1,3,3,"#b0744e");
+  const [mx,my]=line(hx,hy2,a,11,1,"#8a5a30");
+  if(swDown>0){X.globalAlpha=.35;hammerHead(...line(hx,hy2,a-.5,11,1,"rgba(0,0,0,0)"),a-.5,"#8b939c","#c6cdd4","#59606a");X.globalAlpha=1;}
+  hammerHead(mx,my,a,"#8b939c","#c6cdd4","#59606a");
+}
+function drawAnvil(heat){
+  P(78,100,26,3,"#3f444b");P(78,100,26,1,"#c6cdd4");P(104,100,6,2,"#3f444b");P(104,100,6,1,"#a9afb6");P(110,101,3,1,"#3f444b");P(75,100,3,2,"#3f444b");
+  P(84,103,14,4,"#34383e");P(84,103,2,4,"#4a4f56");P(80,107,22,4,"#2e3237");P(80,107,22,1,"#59606a");P(78,110,26,1,"#1d2023");
+  // pièce chauffée sur l'enclume
+  const h=Math.max(0,Math.min(1,heat));const c=h>.7?"#fff3b0":h>.4?"#ffb52e":h>.15?"#ff6a1a":"#8a3a1e";P(83,98,8,2,c);P(84,98,6,1,h>.4?"#fff9d8":c);
+}
+function drawFurnace(tm,lv){
+  const f=.75+Math.sin(tm/90)*.08+Math.sin(tm/37)*.06+(lv?.1:0);
+  for(let y=0;y<30;y++){const k=y/30;X.fillStyle=k>.75?"#ff6a1a":k>.45?"#ffb52e":"#fff3b0";X.globalAlpha=Math.max(0,Math.min(1,f*(k<.2?.4+k*3:1)));X.fillRect(12+(y<4?2:0),74+y,20-(y<4?4:0),1);}
+  X.globalAlpha=1;P(12,100,20,4,"#3a1a0e");for(let i=0;i<5;i++){const fx=13+((i*7+Math.floor(tm/120))%18);P(fx,98-((tm/60+i*3)%6),1,2,"#fff3b0");}
+}
+function drawBellows(tm,n){if(!n)return;const k=Math.round(2+Math.sin(tm/(260-Math.min(n,20)*6))*2);
+  P(38,96,2,6,"#59606a");P(36,98,3,2,"#8b939c");P(40,94-k,10,3,"#7a4a2a");P(40,94-k,10,1,"#9a6238");
+  for(let y=97-k;y<104;y+=2)P(41,y,8,1,"#5a3a22");P(40,104,10,3,"#7a4a2a");P(40,107,2,4,"#5e3820");P(48,107,2,4,"#5e3820");}
+function drawReactor(tm,n){if(!n)return;P(2,84,12,27,"#2a2d31");P(3,86,10,22,"#0d2a14");const g=.55+Math.sin(tm/200)*.25;X.globalAlpha=g;P(4,88,8,18,"#3fe07a");X.globalAlpha=1;
+  P(6,94+Math.round(Math.sin(tm/500)*3),4,4,"#d8ffd0");P(7,95+Math.round(Math.sin(tm/500)*3),2,2,"#103a1a");P(2,84,12,2,"#59606a");P(2,108,12,3,"#59606a");P(3,86,1,22,"#9cf0b0");}
+function drawKitchen(tm,lv){if(!lv)return;
+  P(44,40,68,3,"#5e3820");P(44,40,68,1,"#9a6238");P(48,43,2,5,"#3a2416");P(106,43,2,5,"#3a2416");
+  P(66,22,10,6,"#f3e3c3");P(68,18,6,5,"#f3e3c3");P(66,27,10,1,"#a9afb6");// toque de chef peinte au mur
+  // grille-pain
+  P(48,32,12,8,"#a9afb6");P(48,32,12,1,"#e1e5ea");P(50,32,3,1,"#2a2d31");P(55,32,3,1,"#2a2d31");P(59,36,2,1,"#2a2d31");
+  const pop=(tm%5000)<500?3:0;P(50,30-pop,3,2+pop,"#d89a4a");P(55,30-pop,3,2+pop,"#c88a3a");
+  if(lv>=2){P(64,36,14,4,"#2a2d31");P(66,30,10,6,"#8b4a2a");P(66,30,10,1,"#c46a3a");P(67,31,8,1,"#b0542a");
+    for(let i=0;i<3;i++){const t=(tm/900+i/3)%1;X.globalAlpha=.6*(1-t);P(68+i*3+Math.round(Math.sin(t*6+i)),28-t*12,1,1,"#e8e0d0");}X.globalAlpha=1;}
+  if(lv>=3){P(96,16,14,24,"#e8e0d0");P(96,16,14,1,"#ffffff");P(96,27,14,1,"#a9afb6");P(108,19,1,6,"#a9afb6");P(108,29,1,8,"#a9afb6");
+    P(99,20,2,2,"#17110e");P(104,20,2,2,"#17110e");const talk=(tm%2400)<1200&&Math.floor(tm/150)%2;P(100,24,5,talk?2:1,"#c8301e");}
+  if(lv>=4){P(80,34,12,6,"#8b5a2a");P(80,34,12,2,"#f3e3c3");P(82,35,2,1,"#c8301e");P(87,35,2,1,"#5a8a2a");P(85,30,1,4,"#ffd04a");P(85,29,1,1,(tm%400)<200?"#ff6a1a":"#fff3b0");}
+  if(lv>=5){const cols=["#c8301e","#ffb52e","#3fe0c4","#a6e05a","#5cb8ff"];for(let i=0;i<11;i++){const x=46+i*6;P(x,10,6,1,"#a9afb6");P(x+1,11,4,2,cols[i%5]);P(x+2,13,2,1,cols[i%5]);}}
+}
+function drawWindow(tm,n){if(!n)return;P(118,8,34,32,"#59606a");P(120,10,30,28,"#3a3326");
+  for(let y=10;y<38;y++){X.fillStyle=y<24?"#4d4632":"#5a4e36";X.fillRect(120,y,30,1);}
+  P(122,26,8,12,"#1e1a14");P(131,22,6,16,"#1e1a14");P(139,28,10,10,"#1e1a14");P(124,18,2,8,"#1e1a14");P(133,15,2,7,"#1e1a14");
+  for(let i=0;i<Math.min(6,1+n/3);i++){const t=(tm/2200+i/6)%1;X.globalAlpha=.5*(1-t);P(124+(i%2)*9+Math.round(t*6),16-t*8+(i%2?-3:0),3,2,"#8a8070");}X.globalAlpha=1;
+  for(let i=0;i<4;i++)P(122+i*7,32,1,1,(tm/300+i)%3<1.5?"#ffb52e":"#5a3a1a");
+  P(134,10,2,28,"#59606a");P(120,23,30,2,"#59606a");P(118,8,34,1,"#8b939c");}
+function drawCrucible(tm,n){if(!n)return;P(156,10,2,36,"#3a3e44");P(172,10,2,36,"#3a3e44");P(155,10,20,2,"#59606a");
+  const tilt=(tm%6000)<1600;P(158,22,14,14,"#2a2d31");P(158,22,14,1,"#59606a");P(159,23,12,3,tilt?"#fff3b0":"#ff6a1a");P(159,23,12,1,"#fff9d8");
+  if(tilt){for(let y=36;y<54;y++)P(168+((y+Math.floor(tm/50))%2),y,2,1,y%3?"#ff6a1a":"#ffb52e");}
+  const gr=X.createRadialGradient(165,30,1,165,30,16);gr.addColorStop(0,"rgba(255,180,46,.25)");gr.addColorStop(1,"rgba(255,106,26,0)");X.fillStyle=gr;X.fillRect(149,14,32,32);}
+function drawLedge(tm,n){if(!n)return;P(118,54,58,4,"#59606a");P(118,54,58,1,"#a9afb6");for(let x=120;x<176;x+=8)P(x,56,1,1,"#2a2d31");P(120,58,2,6,"#3a3e44");P(172,58,2,6,"#3a3e44");
+  const cols=["#c8301e","#5cb8ff","#a6e05a","#ffb52e","#c46ae0"];const k=Math.min(5,n);
+  for(let i=0;i<k;i++){const x=121+i*11,ph=(tm/320+i*.37)%1,up=ph<.7;
+    P(x+5,50,6,4,"#3f444b");P(x+5,50,6,1,"#8b939c");// mini enclume
+    P(x,45,5,9,cols[i]);P(x,45,5,1,"#ffffff33");P(x,41,5,4,"#a9afb6");P(x+2,42,3,1,"#ffb52e");P(x+1,52,1,2,"#2a2d31");P(x+3,52,1,2,"#2a2d31");
+    const ay=up?40:47;P(x+5,ay,1,47-ay+1,"#8a5a30");P(x+4,ay-1,4,2,"#8b939c");
+    if(!up&&ph<.76){P(x+7,48,1,1,"#fff3b0");P(x+9,47,1,1,"#ffb52e");}}}
+function drawApprentice(tm,n){if(!n)return;const x=120,ph=(tm/(700-Math.min(n,30)*10))%1,down=ph>.75;
+  P(x+12,101,10,2,"#3f444b");P(x+12,101,10,1,"#a9afb6");P(x+14,103,6,5,"#34383e");P(x+12,108,10,3,"#2e3237");
+  P(x+2,104,3,7,"#4a5060");P(x+6,104,3,7,"#4a5060");P(x+1,109,4,2,"#3a2416");P(x+6,109,4,2,"#3a2416");
+  P(x+1,94,9,10,"#5c8ab0");P(x+1,94,2,10,"#456f93");P(x+3,96,6,8,"#a06a3a");
+  P(x+2,86,7,8,"#e8b080");P(x+2,85,7,3,"#c88a3a");P(x+7,89,1,1,"#1a1210");P(x+8,91,1,1,"#c0806a");
+  const a=down?.5:-1.7;const [hx,hy]=line(x+8,96,a,6,2,"#e8b080");const [mx,my]=line(hx,hy,a,6,1,"#8a5a30");
+  const ca=Math.cos(a),sa=Math.sin(a);for(let u=-2;u<=2;u+=.5)for(let v=-1;v<=1;v+=.5)P(Math.round(mx+ca*v-sa*u),Math.round(my+sa*v+ca*u),1,1,"#8b939c");
+  if(down&&ph<.8){P(x+17,98,1,1,"#fff3b0");P(x+19,97,1,1,"#ffb52e");P(x+15,97,1,1,"#ffb52e");}
+  if(n>1){P(x+20,86,1,1,"#ffb52e");}}
+function drawPilon(tm,n){if(!n)return;const x=144;P(x,62,2,49,"#4a4f56");P(x+16,62,2,49,"#4a4f56");P(x,62,18,4,"#59606a");P(x,62,18,1,"#a9afb6");
+  const per=Math.max(500,1400-n*20),ph=(tm%per)/per;const y=ph<.15?66+30*(ph/.15):96-30*Math.min(1,(ph-.15)/.6);
+  P(x+8,66,2,Math.max(0,y-66),"#8b939c");P(x+3,y,12,8,"#3f444b");P(x+3,y,12,1,"#8b939c");P(x+4,y+2,2,2,"#ffb52e");
+  P(x+2,104,14,7,"#2e3237");P(x+2,104,14,1,"#59606a");P(x+5,102,8,2,ph<.2?"#ffb52e":"#ff6a1a");
+  if(ph>.14&&ph<.2){for(let i=0;i<4;i++)P(x+2+i*4,100-i%2,1,1,"#fff3b0");}}
+function drawPile(tm){const h=Math.min(26,Math.floor(Math.log10(S.c+1)*4));
+  sr(99);const cols=["#8b939c","#ffb52e","#3fe0c4","#a9afb6","#c8301e","#c6cdd4"];
+  for(let i=0;i<h*7;i++){const r=rr(),yy=rr();const lvl=Math.floor(yy*h);const half=13-lvl*13/(h+1);const x=178+Math.round((r*2-1)*half);P(x,96-lvl,2,2,cols[(i*7)%6]);}
+  P(166,96,24,15,"#7a4a2a");P(166,96,24,1,"#9a6238");P(166,103,24,1,"#5a3420");P(166,96,2,15,"#5e3820");P(188,96,2,15,"#5e3820");P(170,99,16,1,"#4e2e1a");P(170,106,16,1,"#4e2e1a");}
+function drawConveyor(tm,n){if(!n)return;const y=114;P(0,y,W,6,"#2a2d31");P(0,y,W,1,"#59606a");P(0,y+5,W,1,"#17110e");
+  const sp=20+Math.min(n,40);for(let x=-8;x<W;x+=8)P(x+((tm/1000*sp)%8),y+1,1,4,"#3f444b");
+  for(let i=0;i<Math.min(8,2+n);i++){const x=((tm/1000*sp)+i*W/Math.min(8,2+n))%W;const cc=["#ffb52e","#3fe0c4","#8b939c"][i%3];P(x,y-2,3,2,cc);P(x,y-2,3,1,"#fff3b0");}
+  for(let x=4;x<W;x+=24){P(x,y+6,4,8,"#3a3e44");}}
+function drawPortal(tm,n){if(!n)return;P(176,0,14,5,"#4a4f56");P(176,5,14,6,"#e8e0d0");P(177,6,12,4,"#3fe0c4");const s=Math.floor(tm/120)%4;P(178+s*2,7,3,2,"#c46ae0");P(176,5,14,1,"#ffffff");
+  for(let i=0;i<Math.min(5,1+n);i++){const t=(tm/900+i/5)%1;const y=11+t*80;P(182+Math.round(Math.sin(t*9+i)*2),y,2,2,["#8b939c","#ffb52e","#3fe0c4"][i%3]);}}
+function drawBiduleArm(tm,lv){if(!lv)return;const x=99;let y=autoArm;// 0 = levé, 1 = frappe
+  const len=12+Math.round(y*24);P(x-3,48,8,3,"#59606a");P(x-3,48,8,1,"#a9afb6");P(x,51,2,len,"#8b939c");P(x+1,51,1,len,"#c6cdd4");
+  for(let k=56;k<51+len;k+=6)P(x-1,k,4,1,"#3f444b");
+  P(x-3,51+len,8,5,"#3fe0c4");P(x-3,51+len,8,1,"#b8fff0");P(x-1,53+len,1,1,"#17110e");}
+function drawGold(tm){if(!goldBox)return;const g=goldBox;const x=Math.round(g.x+Math.sin(tm/400)*(g.land?0:3)),y=Math.round(g.y);
+  if(!g.land){X.fillStyle="#f3e3c3";for(let i=0;i<16;i++){const yy=y-20+Math.round(Math.abs(i-7.5)*.5);X.fillRect(x-8+i,yy,1,4-(i%4===0?1:0));}
+    X.fillStyle="#c8301e";for(let i=0;i<16;i+=4)X.fillRect(x-8+i,y-20+Math.round(Math.abs(i-7.5)*.5),2,3);
+    X.fillStyle="#a9afb6";X.fillRect(x-7,y-16,1,12);X.fillRect(x+7,y-16,1,12);}
+  const bl=g.land&&g.life<180&&Math.floor(tm/120)%2;if(bl)return;
+  P(x-5,y-5,10,10,"#c88a1a");P(x-5,y-5,10,1,"#ffd04a");P(x-5,y-1,10,2,"#8a5a10");P(x-1,y-5,2,10,"#8a5a10");P(x-5,y-5,1,10,"#ffe07a");
+  X.globalAlpha=.35+Math.sin(tm/150)*.2;P(x-7,y-7,14,14,"#ffd04a");X.globalAlpha=1;}
+function draw(tm){
+  if(!BG)buildBG();
+  X.save();if(shake>0){X.translate(Math.round((Math.random()*2-1)*shake),Math.round((Math.random()*2-1)*shake));}
+  X.drawImage(BG,0,0);
+  drawPortal(tm,S.g.chasse);drawWindow(tm,S.g.usine);drawCrucible(tm,S.g.four);drawKitchen(tm,lvl("cuisine"));drawLedge(tm,S.g.robot);
+  drawFurnace(tm,S.g.soufflet);drawReactor(tm,S.g.reacteur);drawBellows(tm,S.g.soufflet);
+  drawPilon(tm,S.g.pilon);drawApprentice(tm,S.g.apprenti);drawPile(tm);
+  drawAnvil(impact);drawBiduleArm(tm,lvl("bidule"));drawSmith(tm);
+  drawConveyor(tm,S.g.chaine);
+  for(const f of flyers){P(f.x,f.y,3,3,f.c);P(f.x,f.y,3,1,"#fff3b0");}
+  for(const p of parts){X.globalAlpha=Math.min(1,p.l/12);P(p.x,p.y,p.s,p.s,p.l>22?"#fff3b0":p.l>12?"#ffb52e":"#ff6a1a");}X.globalAlpha=1;
+  drawGold(tm);
+  if(Date.now()<frenzy){X.fillStyle=`rgba(255,180,46,${.08+Math.sin(tm/120)*.04})`;X.fillRect(0,0,W,H);}
+  if(flash>0){X.fillStyle=`rgba(255,243,176,${flash*.5})`;X.fillRect(0,0,W,H);}
+  X.restore();
+}
+// ---------- Frappe ----------
+function sparks(x,y,n,big){for(let i=0;i<n;i++){const a=-Math.PI*Math.random(),v=(big?1.6:1)*(.6+Math.random()*1.8);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:18+Math.random()*16,s:Math.random()<.2?2:1});}
+  if(parts.length>220)parts.splice(0,parts.length-220);}
+function flyComp(x,y){if(flyers.length>14)return;flyers.push({x,y,sx:x,sy:y,t:0,c:["#8b939c","#ffb52e","#3fe0c4","#c6cdd4"][(Math.random()*4)|0]});}
+function floatTxt(cx,cy,txt,cls){const fl=$("fxFl");if(fl.childElementCount>24)fl.firstChild.remove();const s=document.createElement("span");s.className="fx-f"+(cls?" "+cls:"");s.textContent=txt;s.style.left=cx+"px";s.style.top=cy+"px";fl.appendChild(s);setTimeout(()=>s.remove(),950);}
+function gain(n){S.c+=n;S.tot+=n;}
+function strike(cx,cy,auto){
+  let v=clickVal();const crit=!auto&&Math.random()<critP();if(crit)v*=critX();if(auto)v*=.5;
+  gain(v);
+  if(auto){autoArm=1;sparks(100,99,6);snd("auto");}
+  else{S.clicks++;sw=0;swDown=3;impact=1;shake=crit?2:1;sparks(86,98,crit?26:10,crit);flyComp(86,96);if(crit){flash=1;snd("crit");buzz(25);}else{snd("clang");buzz(8);}}
+  const st=$("fxStage").getBoundingClientRect(),cr=cv.getBoundingClientRect();
+  if(auto)floatTxt(cr.left-st.left+cr.width*100/W,cr.top-st.top+cr.height*.55,"+"+fmt(v),"");
+  else floatTxt(cx,cy-10,(crit?"✦ +":"+")+fmt(v),crit?"crit":"");
+  if(!auto&&S.clicks===1)$("fxHint").hidden=true;
+}
+// ---------- Colis parachutés (Radio de Josiane) ----------
+function schedGold(){const r=lvl("radio");if(!r){nextGold=0;return;}nextGold=Date.now()+(r>=2?25000:50000)+Math.random()*(r>=2?30000:60000);}
+function collectGold(cx,cy){goldBox=null;S.gold++;schedGold();snd("gold");buzz(30);
+  if(Math.random()<.55||baseCps()<1){const v=Math.max(15,Math.min(S.c*.15,baseCps()*900))+13;gain(v);floatTxt(cx,cy,"Colis : +"+fmt(v),"gold");}
+  else{frenzy=Date.now()+30000;floatTxt(cx,cy,"FRÉNÉSIE ×7 !","gold");}
+  refresh(true);}
+// ---------- Boucle ----------
+let open=false,last=0,uiT=0,saveT=0;
+function settle(){const now=Date.now(),el=(now-S.t)/1000;S.t=now;if(el<=0)return 0;const g=baseCps()*Math.min(el,43200)*(el>5?.5:1);gain(g);return el>30?g:0;}
+function loop(tm){if(!open)return;const now=Date.now();let dt=(now-S.t)/1000;
+  if(dt>5){const g=settle();if(g>0)modal("Pendant ton absence",`Tes ouvriers ont forgé ${fmt(g)} ${plural(g,"composant")}.`);}
+  else{gain(cps()*dt);S.t=now;}
+  const fr=Math.min(3,(tm-last)/16.7||1);last=tm;
+  if(swDown>0)swDown-=fr;else sw=Math.min(1,sw+.06*fr);
+  impact=Math.max(0,impact-.004*fr);shake=Math.max(0,shake-.25*fr);flash=Math.max(0,flash-.08*fr);autoArm=Math.max(0,autoArm-.06*fr);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*fr;p.y+=p.vy*fr;p.vy+=.12*fr;p.l-=fr;if(p.y>GY-1){p.y=GY-1;p.vy*=-.3;p.vx*=.6;}if(p.l<=0)parts.splice(i,1);}
+  for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t+=.035*fr;const tx=178,ty=90;f.x=f.sx+(tx-f.sx)*f.t;f.y=f.sy+(ty-f.sy)*f.t-Math.sin(f.t*Math.PI)*28;if(f.t>=1)flyers.splice(i,1);}
+  const bl=lvl("bidule");if(bl){autoT+=fr*16.7;const per=AMEN[1].lv[bl-1][3]*1000;if(autoT>=per){autoT=0;strike(0,0,true);}}
+  if(nextGold&&!goldBox&&now>nextGold)goldBox={x:20+Math.random()*150,y:-6,land:false,life:600};
+  if(goldBox){const g=goldBox;if(!g.land){g.y+=.35*fr;if(g.y>=GY-6){g.y=GY-6;g.land=true;}}else{g.life-=fr;if(g.life<=0){goldBox=null;schedGold();}}}
+  draw(tm);
+  if(tm-uiT>250){uiT=tm;refresh(false);}
+  if(tm-saveT>5000){saveT=tm;save();}
+  requestAnimationFrame(loop);}
+// ---------- Interface ----------
+let TAB="gens",QTY=1;const seen=new Set(JSON.parse(localStorage.getItem(KEY+"-vu")||"[]"));
+function hdr(){const c=cps();$("fxC").textContent=fmt(S.c);
+  const s=$("fxS");s.className=Date.now()<frenzy?"fr":"";s.textContent=`${plural(S.c,"composant")} · ${fmt(c)} par seconde${Date.now()<frenzy?" (frénésie !)":""}`;}
+function upgAvail(){return UPG.filter(u=>!has(u.id)&&u.ok()&&S.tot>=u.c*.4).sort((a,b)=>a.c-b.c);}
+function amenNext(){return AMEN.map(a=>({a,l:lvl(a.id)})).filter(o=>o.l<o.a.lv.length);}
+let rows=[];
+function item(o){const b=document.createElement("button");b.className="fx-it";b.innerHTML=`<b></b><span class="d"></span><span class="p"></span>${o.n!=null?'<span class="n"></span>':""}`;
+  b.querySelector("b").textContent=o.t;b.querySelector(".d").textContent=o.d;b.querySelector(".p").textContent=o.p;if(o.n!=null)b.querySelector(".n").textContent=o.n;
+  if(o.cost!=null){rows.push({b,cost:o.cost});}if(o.cls)b.classList.add(o.cls);b.onclick=o.go||null;return b;}
+function h(t){const e=document.createElement("div");e.className="fx-h";e.textContent=t;return e;}
+function note(t){const e=document.createElement("p");e.className="fx-note";e.textContent=t;return e;}
+function buy(cost,fn){return()=>{if(S.c<cost()){snd("no");return;}S.c-=cost();fn();snd("buy");buzz(12);save();render();hdr();};}
+function render(){const L=$("fxList"),sc=L.scrollTop;L.innerHTML="";rows=[];
+  document.querySelectorAll("#fx .fx-tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.t===TAB));
+  if(TAB==="gens"){
+    const q=document.createElement("div");q.className="fx-row";q.appendChild(note("Les ouvriers forgent pour toi, même quand tu n'es pas là (à moitié prix)."));const qq=document.createElement("div");qq.className="chips";
+    [1,10].forEach(k=>{const c=document.createElement("button");c.className="chip";c.textContent="×"+k;c.setAttribute("aria-pressed",QTY===k);c.onclick=()=>{QTY=k;render();};qq.appendChild(c);});q.appendChild(qq);L.appendChild(q);
+    let shownLocked=false;
+    GENS.forEach((g,i)=>{const n=S.g[g.id]||0;const known=n>0||S.tot>=g.c*.5||i===0;
+      if(!known){if(shownLocked)return;shownLocked=true;L.appendChild(item({t:"???",d:"Continue de forger pour découvrir le prochain ouvrier.",p:"",cls:"mys",n:""}));return;}
+      const cost=()=>genCost(g,QTY);const each=g.p*genMul(g.id)*(1+kitchen());
+      L.appendChild(item({t:g.nom+(QTY>1?` ×${QTY}`:""),d:`${g.d} (+${fmt(each)}/s chacun)`,p:fmt(cost(),1)+" composants",n,cost,go:buy(cost,()=>{S.g[g.id]=n+QTY;})}));});
+  }else if(TAB==="upg"){
+    const av=upgAvail();
+    if(!av.length)L.appendChild(note("Pas de nouvel outil pour l'instant. Frappe encore, embauche des ouvriers : les outils apparaissent au fur et à mesure."));
+    av.forEach(u=>{const cost=()=>u.c;L.appendChild(item({t:u.nom,d:u.d,p:fmt(u.c,1)+" composants",cost,go:buy(cost,()=>{S.u.push(u.id);})}));});
+    if(S.u.length)L.appendChild(note(`${S.u.length} ${plural(S.u.length,"outil")} ${S.u.length>1?"achetés":"acheté"} : ${S.u.map(id=>UPGI[id]?UPGI[id].nom:"").join(", ")}.`));
+  }else if(TAB==="bunker"){
+    L.appendChild(h("Aménagements"));
+    AMEN.forEach(a=>{const l=lvl(a.id);if(l>=a.lv.length){L.appendChild(item({t:a.nom,d:"Niveau maximum. "+a.lv[l-1][2],p:"✓ Terminé",cls:"done"}));return;}
+      const [c,nom,d]=a.lv[l];const cost=()=>c;
+      L.appendChild(item({t:nom+(a.lv.length>1?` (niv. ${l+1}/${a.lv.length})`:""),d,p:fmt(c,1)+" composants",cost,go:buy(cost,()=>{S.a[a.id]=l+1;if(a.id==="radio")schedGold();})}));});
+    if(window.FDR_BRIDGE){L.appendChild(h("Atelier de robots"));
+      const cost=()=>exCost();L.appendChild(item({t:"Vendre des composants à l'atelier : +1 pièce",d:`La pièce sert à débloquer casques, canons et finitions dans la Forge. Le prix monte à chaque vente. Pièces vendues : ${S.ex}.`,p:fmt(cost(),1)+" composants",cost,go:buy(cost,()=>{S.ex++;FDR_BRIDGE.addCoins(1);})}));}
+    L.appendChild(h("Archives du bunker"));L.appendChild(note("Des bouts d'histoire du bunker. Certains n'apparaissent qu'après avoir avancé dans le mode Histoire."));
+    ARCH.forEach(r=>{const got=S.ar.includes(r.id);
+      if(got){L.appendChild(item({t:"📜 "+r.nom,d:"Touche pour relire.",p:"✓ Débloqué",cls:"done",go:()=>modal(r.nom,r.t)}));return;}
+      if(r.req&&!storyDone(r.req)){L.appendChild(item({t:"📖 "+r.nom,d:`Verrouillé : ${r.rq} en mode Histoire.`,p:fmt(r.c,1)+" composants",cls:"no"}));return;}
+      const cost=()=>r.c;L.appendChild(item({t:"📜 "+r.nom,d:"Un document d'archive à débloquer.",p:fmt(r.c,1)+" composants",cost,go:buy(cost,()=>{S.ar.push(r.id);setTimeout(()=>modal(r.nom,r.t),50);})}));});
+  }else{
+    L.appendChild(h("Son"));{const r=document.createElement("div");r.className="chips";[["Bruit des frappes : oui",true],["non",false]].forEach(([t,v])=>{const c=document.createElement("button");c.className="chip";c.textContent=t;c.setAttribute("aria-pressed",S.opt.son===v);c.onclick=()=>{S.opt.son=v;save();render();};r.appendChild(c);});L.appendChild(r);}
+    L.appendChild(h("Coût d'envoi des robots"));
+    L.appendChild(note("Option : faire payer des composants à chaque lancement d'une mission d'histoire ou d'un combat dans l'arène. Désactivé par défaut."));
+    {const r=document.createElement("div");r.className="chips";[[0,"Désactivé"],[25,"25"],[100,"100"],[500,"500"]].forEach(([v,t])=>{const c=document.createElement("button");c.className="chip";c.textContent=t;c.setAttribute("aria-pressed",S.opt.lock===v);c.onclick=()=>{S.opt.lock=v;save();render();};r.appendChild(c);});L.appendChild(r);}
+    L.appendChild(h("Statistiques"));
+    const mins=Math.round((Date.now()-S.start)/60000);
+    L.appendChild(note(`Composants forgés en tout : ${fmt(S.tot)}\nFrappes sur l'enclume : ${fmt(S.clicks)}\nColis attrapés : ${S.gold}\nOuvriers : ${Object.values(S.g).reduce((a,b)=>a+b,0)} · Outils : ${S.u.length}\nForge ouverte depuis ${mins<120?mins+" min":Math.round(mins/60)+" h"}`));L.lastChild.style.whiteSpace="pre-line";
+    L.appendChild(h("Recommencer"));
+    {const b=document.createElement("button");b.className="btn danger";b.textContent="Tout effacer";let arm=false;b.onclick=()=>{if(!arm){arm=true;b.textContent="Sûr ? Touche encore pour tout effacer";setTimeout(()=>{arm=false;b.textContent="Tout effacer";},3000);return;}const keep=S.opt;S=DEF();S.opt=keep;save();frenzy=0;goldBox=null;schedGold();$("fxHint").hidden=false;render();hdr();};L.appendChild(b);}
+  }
+  L.scrollTop=sc;refresh(true);}
+function refresh(force){hdr();for(const r of rows){const ok=S.c>=r.cost();r.b.classList.toggle("ok",ok);r.b.classList.toggle("no",!ok);}
+  // pastille « nouveau » sur les onglets
+  const ua=upgAvail().filter(u=>S.c>=u.c).length>0;const ba=amenNext().some(o=>S.c>=o.a.lv[o.l][0]);
+  document.querySelector('#fx .fx-tab[data-t="upg"]').classList.toggle("new",ua&&TAB!=="upg");
+  document.querySelector('#fx .fx-tab[data-t="bunker"]').classList.toggle("new",ba&&TAB!=="bunker");
+  // la liste des ouvriers / outils change quand un nouvel élément devient visible
+  const sig=TAB==="gens"?GENS.filter((g,i)=>(S.g[g.id]||0)>0||S.tot>=g.c*.5||i===0).length:TAB==="upg"?upgAvail().map(u=>u.id).join():"";
+  if(!force&&sig!==refresh.sig&&(TAB==="gens"||TAB==="upg")){refresh.sig=sig;render();return;}refresh.sig=sig;}
+function modal(t,p,btns){$("fxMT").textContent=t;$("fxMP").textContent=p;const B=$("fxMB");B.innerHTML="";(btns||[["OK",null]]).forEach(([l,fn],i)=>{const b=document.createElement("button");b.className="btn"+(i?" ghost":"");b.textContent=l;b.onclick=()=>{$("fxModal").hidden=true;if(fn)fn();};B.appendChild(b);});$("fxModal").hidden=false;}
+document.querySelectorAll("#fx .fx-tab").forEach(t=>t.onclick=()=>{TAB=t.dataset.t;$("fxList").scrollTop=0;render();});
+// tactile : chaque doigt qui touche compte
+function fit(){const st=$("fxStage");if(getComputedStyle(st).flexGrow==="0"){cv.style.width="";cv.style.height="";return;}const r=st.getBoundingClientRect();const w=Math.min(r.width,r.height*1.5);cv.style.width=w+"px";cv.style.height=w/1.5+"px";}
+addEventListener("resize",()=>{if(open)fit();});
+$("fxStage").addEventListener("pointerdown",e=>{e.preventDefault();const s0=$("fxStage").getBoundingClientRect(),r=cv.getBoundingClientRect();const cx=e.clientX-s0.left,cy=e.clientY-s0.top;
+  if(goldBox){const gx=goldBox.x*r.width/W+r.left-s0.left,gy=goldBox.y*r.height/H+r.top-s0.top;if(Math.hypot(cx-gx,cy-gy)<Math.max(30,r.width*.09)){collectGold(cx,cy);return;}}
+  strike(cx,cy,false);});
+$("fxStage").addEventListener("contextmenu",e=>e.preventDefault());
+$("fxStage").addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
+// ---------- Ouverture / fermeture ----------
+function openFx(){if(open)return;open=true;$("fx").hidden=false;document.documentElement.classList.add("fx-open");if(S.clicks>0)$("fxHint").hidden=true;
+  if(lvl("radio")&&!nextGold)schedGold();render();fit();last=performance.now();requestAnimationFrame(loop);}
+function closeFx(){open=false;S.t=Date.now();save();$("fx").hidden=true;document.documentElement.classList.remove("fx-open");}
+$("fxBack").onclick=closeFx;
+addEventListener("visibilitychange",()=>{if(document.hidden){if(open)S.t=Date.now();save();}});
+addEventListener("pagehide",save);
+const mb=$("mEnclume");if(mb)mb.onclick=openFx;
+// ---------- Garde de déploiement (option) ----------
+function deploy(){if(!S.opt.lock)return true;settle();const c=S.opt.lock;
+  if(S.c>=c){S.c-=c;save();return true;}
+  let g=$("fxGate");if(!g){g=document.createElement("div");g.id="fxGate";g.innerHTML='<div><h3>Pas assez de composants</h3><p id="fxGateP"></p><div class="row"><button class="btn" id="fxGateGo">Aller à l\'enclume</button><button class="btn ghost" id="fxGateNo">Fermer</button></div></div>';document.body.appendChild(g);
+    $("fxGateGo").onclick=()=>{g.hidden=true;openFx();};$("fxGateNo").onclick=()=>{g.hidden=true;};}
+  $("fxGateP").textContent=`Envoyer un robot coûte ${c} composants (option réglable dans l'Enclume). Tu en as ${fmt(S.c)}.`;g.hidden=false;return false;}
+window.FDRFORGE={open:openFx,deploy,state:()=>S,gain:n=>{gain(n);save();}};
+})();
+</script>
+<!-- ===== fin MODE ENCLUME ===== -->
+
