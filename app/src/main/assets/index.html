@@ -1534,8 +1534,13 @@ const FOES={
     barks:["Glorbz pousse... Glorbz pousse fort...","Planète toilette très confortable !","Où est le papier ?!","Ne regarde pas Glorbz, Glorbz est timide."],die:["Enfin... libéré...","Glorbz... a... réussi..."]},
   grillepain:{nom:"Grille-Pain Tactique",weapon:"pulsar",prim:"#c9cfd6",sec:"#3a3f48",visor:"#ff6a1a",helmet:"visiere",stats:{vie:2,puissance:2,vitesse:2,saut:2},hp:1,toast:true,
     barks:["DING ! C'est prêt !","Bunker B vaincra !","Je vais te griller, façon pain de mie.","Gérard m'a réglé sur thermostat 9."],die:["Mes tartines... brûlent...","Débranché..."]},
-  tondeuse:{nom:"Tondeuse à Tonton",weapon:"lance",prim:"#3fae3a",sec:"#2a2a2a",visor:"#ffd04a",helmet:"antenne",stats:{vie:3,puissance:2,vitesse:1,saut:1},hp:1.2,
-    barks:["VROUM... VROUM... (cale)","Tonton a dit : pas les plates-bandes !","Je tonds tout, même les robots.","Plus d'essence... ah si."],die:["Garantie expirée...","Pfff-pfff-pfff... silence."]}};
+  tondeuse:{nom:"Tondeuse à Tonton",sk:"tondeuse",weapon:"lance",prim:"#3fae3a",sec:"#2a2a2a",visor:"#ffd04a",helmet:"antenne",stats:{vie:3,puissance:2,vitesse:1,saut:1},hp:1.2,
+    intro:["DIMANCHE, 8 H DU MAT' ! TOUT LE MONDE DEBOUT !","VROUM ! Qui a laissé pousser des robots ici ?!","Le premier qui sort un jerrican, je le tonds."],
+    barks:["Je tonds, donc je suis.","Coupe au bol offerte !","Ici c'est trois centimètres. Pour TOUT LE MONDE.","Mode mulching activé. Le mulch, c'est toi.",
+      "Mon réservoir est à l'arrière. Et il est FERMÉ au public.","Le plein ? Par DERRIÈRE ? Gérard, on en a déjà parlé !","Range ce bidon. RANGE. CE. BIDON.",
+      "Personne ne touche à mon bouchon de réservoir. Personne.","Tonton a voulu me faire le plein. Tonton dort dans le compost.","Je roule à vide par CONVICTION.",
+      "Le bac de ramassage est plein. Plein de toi.","VROUM-VROUM ! (quelque part, un voisin hurle)","Je ne sens plus mes lames... Si. Elles ont faim.","Tu regardes mon arrière-train ? Tu veux finir en gazon ?"],
+    die:["Promettez-moi... pas de plein... même mort...","Je pars... à sec... et fière de l'être...","Dites à Tonton... que j'ai bien tondu...","Je retourne... dans l'abri de jardin...","Je lègue ma lame... à la débroussailleuse. Pas mon réservoir."]}};
 Object.assign(FOES,{
   drone:{nom:"Drone Facteur",weapon:"pulsar",prim:"#f4f1e8",sec:"#3a3f48",visor:"#5cb8ff",helmet:"antenne",stats:{vie:0,puissance:1,vitesse:3,saut:2},hp:.5,fly:true,
     barks:["Colis pour vous ! Signez ici... avec votre visage.","Vous étiez absent, j'ai déposé une bombe.","Livraison express !","Avis de passage : vous allez passer."],die:["Retour à l'expéditeur...","Colis endommagé..."]},
@@ -1805,6 +1810,17 @@ function drawSkin(g,ox,oy,face,pose,a,t,opt){const P=a.prim,S=a.sec,V=a.visor,D=
     p(-2,-3,1,3,"#ffb52e");p(2,-3,1,3,"#ffb52e");p(-3,-1+run,2,1,"#ffb52e");p(2,-1,2,1,"#ffb52e");}
   else if(a.sk==="pigeon"){const fl=air?(Math.floor(t/4)%2?-4:1):0;p(-5,-12,10,7,P);p(3,-17,5,5,P);p(4,-16,1,1,V);p(6,-16,1,1,V);p(5,-14,1,1,V);p(8,-15,2,1,"#ffb52e");p(2,-13,3,2,S);
     p(-4,-14+fl,7,3,D);p(-7,-11,3,2,D);p(-1,-5,1,4,"#ff9a8a");p(2,-5,1,4,"#ff9a8a");}
+  else if(a.sk==="tondeuse"){const sp=Math.floor(t/3)%2,hop=run?-1:0,G2="#2a7a26",GL="#7ee070";
+    // guidon (vers l'arrière), carter, moteur, phares furieux, roues, lame qui crache de l'herbe
+    p(-13,-21+hop,2,1,"#2a2a2a");p(-12,-21+hop,1,9,"#2a2a2a");p(-11,-13+hop,2,2,"#2a2a2a");p(-14,-22+hop,3,2,"#ff3b30");
+    p(-10,-11+hop,20,6,P);p(-10,-11+hop,20,1,GL);p(-10,-6+hop,20,1,G2);p(6,-10+hop,4,4,G2);
+    p(-5,-16+hop,10,5,"#3a3f48");p(-5,-16+hop,10,1,"#8a929c");p(-3,-18+hop,3,2,"#5a5f68");p(2,-17+hop,2,1,"#ffb52e");
+    p(9,-10+hop,2,2,V);p(9,-11+hop,2,1,"#2a2a2a");p(11,-9+hop,1,1,"#ffffff");
+    p(-3,-9+hop,8,1,S);p(4,-8+hop,1,1,"#ff3b30");
+    for(const wx of[-8,5]){p(wx,-5,5,5,"#1a1a1a");p(wx+1,-4,3,3,"#5a5f68");p(wx+(sp?1:3),-3,1,1,"#c8ced6");}
+    p(10,-6,2,1,"#c8ced6");p(10,-4,2,1,sp?"#ffffff":"#c8ced6");
+    if(run){p(-14,-6-(t%9),1,1,GL);p(-16,-8+(t%5),1,1,G2);p(-12,-10+(t%7)%3,1,1,GL);}
+    if(t%40<10){p(-1,-21-(t%10>>1),2,2,"#8a8f99");}}
   else{const strain=t%50<12;p(-5,-14,10,12,P);p(-5,-22,10,9,P);p(-3,-20,3,3,"#ffffff");p(1,-20,3,3,"#ffffff");p(-2,-19,1,1,"#0a0a16");p(2,-19,1,1,"#0a0a16");
     p(-3,-26,1,4,S);p(3,-26,1,4,S);p(-4,-27,2,2,V);p(2,-27,2,2,V);p(-2,-15,5,1,S);p(-4,-16,1,1,strain?"#ff2d55":"#ff5c7a");p(4,-16,1,1,strain?"#ff2d55":"#ff5c7a");
     p(4,-11,7,1,"#a0522d");p(11,-13,2,5,"#ff3b30");p(-3,-2,2,2,S);p(2,-2,2,2,S);if(strain){p(-7,-24,1,2,"#ffffff");p(7,-24,1,2,"#ffffff");}}
@@ -1827,7 +1843,7 @@ function storyInit(lv){const np=G.online?G.players.length:1;
 function spawnFoe(k,x0,x1){const d=FOES[k],np=G.online?G.players.length:1;const a=cleanCfg(Object.assign({},d),d.nom);a.nopack=true;
   const F=mkFighter(a,1);F.maxHp=F.hp=Math.max(4,Math.round(F.maxHp*d.hp*.75*(1+(np-1)*.25)));F.foe=k;F.isBot=true;F.ctrl="ai";F.team=1;F.peer=(G.online?G.me.peer:"L")+"#e"+(++G.st.foeN);
   const pl=G.f.filter(T=>!T.foe&&!T.dead);let x=WW/2;for(let i=0;i<12;i++){x=x0!=null?x0+Math.random()*(x1-x0):30+Math.random()*(WW-60);if(pl.every(T=>Math.abs(T.x-x)>(x0!=null?90:140)))break;}
-  if(x0!=null){const sp=safeSpot(x);F.x=sp.x;F.y=sp.y;const yy=sp.y-130;if(!boxHit(F.x-6,yy-24,F.x+6,yy))F.y=yy;}else{F.x=findGround(x);F.y=-20-Math.random()*40;}if(d.fly)F.jet=1e9;F.say={txt:d.barks[Math.floor(Math.random()*d.barks.length)],t:G.t+150};G.f.push(F);}
+  if(x0!=null){const sp=safeSpot(x);F.x=sp.x;F.y=sp.y;const yy=sp.y-130;if(!boxHit(F.x-6,yy-24,F.x+6,yy))F.y=yy;}else{F.x=findGround(x);F.y=-20-Math.random()*40;}if(d.fly)F.jet=1e9;{const L=d.intro||d.barks;F.say={txt:L[Math.floor(Math.random()*L.length)],t:G.t+150};}G.f.push(F);}
 function storySpawn(){const S=G.st,lv=S.lv;if(G.phase!=="fight"||!lv.foes.length)return;
   const live=G.f.filter(F=>F.foe&&!F.dead).length,np=G.online?G.players.length:1,cap=2+np*2;
   if(--S.spT>0)return;
@@ -2242,7 +2258,7 @@ function cleanCfg(c,nom){c=c&&typeof c==="object"?c:{};const s=c.stats&&typeof c
   for(const k in STATS){st[k]=Math.max(0,Math.min(MAXS,Math.floor(num(s[k],0))));sum+=st[k];}
   if(sum>TOTAL)for(const k in st)st[k]=Math.floor(st[k]*TOTAL/sum);
   return {nom:(typeof nom==="string"&&nom.trim()?nom:"Robot").slice(0,12),prim:HEX.test(c.prim)?c.prim:"#888899",sec:HEX.test(c.sec)?c.sec:"#333344",visor:HEX.test(c.visor)?c.visor:"#3fe0c4",
-    helmet:has(HELMETS,c.helmet)?c.helmet:"crete",weapon:has(WEAPONS,c.weapon)?c.weapon:"pulsar",fin:has(FINS,c.fin)?c.fin:"",pack:has(PACKS,c.pack)?c.pack:"jetpack",sk:["rat","poule","pigeon","alien"].includes(c.sk)?c.sk:"",toast:!!c.toast,stats:st};}
+    helmet:has(HELMETS,c.helmet)?c.helmet:"crete",weapon:has(WEAPONS,c.weapon)?c.weapon:"pulsar",fin:has(FINS,c.fin)?c.fin:"",pack:has(PACKS,c.pack)?c.pack:"jetpack",sk:["rat","poule","pigeon","alien","tondeuse"].includes(c.sk)?c.sk:"",toast:!!c.toast,stats:st};}
 function myBot(){const a=byId($("p1").value)||cur;return cleanCfg(a,a.nom);}
 function lobbyPresence(){const b=myBot();return {nom:b.nom,cfg:{prim:b.prim,sec:b.sec,visor:b.visor,helmet:b.helmet,weapon:b.weapon,fin:b.fin,stats:b.stats},st:NET.st,match:NET.match};}
 function netMe(){if(NET.r&&NET.st==="lobby"){NET.r.presence(lobbyPresence()).catch(()=>{});renderLobby();}}
