@@ -14,7 +14,23 @@ android {
         versionName "1.16"
     }
 
+    // Clé de signature fixe : déchiffrée par GitHub Actions avec le secret APK_KEY_PASS.
+    // Sans ce secret, on garde la clé de debug habituelle.
+    def ksFixe = file('fdr.keystore')
+    def ksPass = System.getenv('APK_KEY_PASS') ?: ''
+    signingConfigs {
+        fixe {
+            storeFile ksFixe
+            storePassword ksPass
+            keyAlias 'fdr'
+            keyPassword ksPass
+        }
+    }
+
     buildTypes {
+        debug {
+            if (ksFixe.exists() && ksPass) signingConfig signingConfigs.fixe
+        }
         release {
             minifyEnabled false
         }

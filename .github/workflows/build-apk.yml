@@ -23,7 +23,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Clé de signature fixe
+        env:
+          APK_KEY_PASS: ${{ secrets.APK_KEY_PASS }}
+        run: |
+          if [ -z "$APK_KEY_PASS" ]; then echo "Pas de secret APK_KEY_PASS : clé de debug habituelle"; exit 0; fi
+          if [ ! -f app/fdr.keystore.enc ]; then
+            keytool -genkeypair -keystore app/fdr.keystore -storepass "$APK_KEY_PASS" -keypass "$APK_KEY_PASS" -alias fdr -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Forge des Robots"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:APK_KEY_PASS -in app/fdr.keystore -out app/fdr.keystore.enc
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/fdr.keystore.enc
+            git commit -m "Clé de signature chiffrée [skip ci]"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:APK_KEY_PASS -in app/fdr.keystore.enc -out app/fdr.keystore
+          fi
+
       - name: Compiler l'APK
+        env:
+          APK_KEY_PASS: ${{ secrets.APK_KEY_PASS }}
         run: gradle --no-daemon assembleDebug
 
       - name: Renommer l'APK
